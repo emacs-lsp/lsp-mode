@@ -4186,6 +4186,12 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">#</a></h1>
 <h2 id="unreleased-1001">Unreleased 10.0.1<a class="headerlink" href="#unreleased-1001" title="Permanent link">#</a></h2>
 <ul>
+<li>Fix multi-line <code>window/showMessageRequest</code> messages being hidden,
+    e.g. clojure-lsp classpath lookup errors showing only "Choose an
+    option:": completion frameworks like <code>ivy</code> only display the last
+    line of a multi-line prompt and the minibuffer may be too small for
+    long messages. The message is now displayed in a <code>*lsp-message*</code>
+    window while its last line is used as the prompt.</li>
 <li>Fix <code>lsp-extend-selection</code> reusing the selection ranges of a
     previous call made at another point: the cached
     <code>textDocument/selectionRange</code> response is now only reused while
@@ -5023,7 +5029,7 @@
   <small>
     
       Last update:
-      <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date">November 9, 2026</span>
+      <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date">December 3, 2026</span>
       
     
   </small>
