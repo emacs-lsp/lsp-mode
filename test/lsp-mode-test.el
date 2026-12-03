@@ -565,4 +565,83 @@ bound to the number of requests it received."
     (should (equal (cons (region-beginning) (region-end)) '(1 . 12)))
     (should (= requests 1))))
 
+(defun lsp-test--message-request-params (message)
+  "Build `window/showMessageRequest' params with MESSAGE and two actions."
+  (lsp-make-show-message-request-params
+   :type 2
+   :message message
+   :actions (vector (lsp-make-message-action-item :title "Retry")
+                    (lsp-make-message-action-item :title "Ignore"))))
+
+(defun lsp-test--message-request-buffers ()
+  "Return the live buffers displaying message requests."
+  (seq-filter (lambda (buffer) (string-prefix-p "*lsp-message*" (buffer-name buffer)))
+              (buffer-list)))
+
+(ert-deftest lsp-mode-test-split-message-request ()
+  (should-not (lsp--split-message-request "Download the server?"))
+  (should-not (lsp--split-message-request "\n  Download the server?  \n\n"))
+  (should (equal (lsp--split-message-request
+                  "Lookup failed.\r\n\r\nError: boom\nat line 1\n\n  Choose an option: \n")
+                 '("Lookup failed.\n\nError: boom\nat line 1" . "Choose an option:"))))
+
+(ert-deftest lsp-mode-test-message-request-multi-line ()
+  "The last line of a multi-line message is the prompt, the rest is displayed."
+  (let ((windows (length (window-list)))
+        (setup-hook minibuffer-setup-hook)
+        (default-truncate-lines (default-value 'truncate-lines))
+        prompt displayed)
+    (unwind-protect
+        (progn
+          ;; Long lines must wrap even when lines are truncated by default.
+          (setq-default truncate-lines t)
+          (cl-letf (((symbol-function 'completing-read)
+                     (lambda (prompt-arg collection &rest _)
+                       (setq prompt (substring-no-properties prompt-arg)
+                             displayed (mapcar (lambda (buffer)
+                                                 (and (get-buffer-window buffer)
+                                                      (with-current-buffer buffer
+                                                        (list (buffer-string)
+                                                              truncate-lines
+                                                              window-size-fixed))))
+                                               (lsp-test--message-request-buffers)))
+                       (cadr collection))))
+            (should (equal "Ignore"
+                           (lsp--window-log-message-request
+                            (lsp-test--message-request-params
+                             "Lookup failed.\n\nError: boom\n\nChoose an option:"))))))
+      (setq-default truncate-lines default-truncate-lines))
+    (should (equal "Choose an option: " prompt))
+    (should (equal '(("Lookup failed.\n\nError: boom" nil height)) displayed))
+    (should-not (lsp-test--message-request-buffers))
+    (should (= windows (length (window-list))))
+    (should (equal setup-hook minibuffer-setup-hook))))
+
+(ert-deftest lsp-mode-test-message-request-single-line ()
+  "A single-line message is used as the prompt."
+  (let (prompt displayed)
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (prompt-arg collection &rest _)
+                 (setq prompt (substring-no-properties prompt-arg)
+                       displayed (lsp-test--message-request-buffers))
+                 (car collection))))
+      (should (equal "Retry"
+                     (lsp--window-log-message-request
+                      (lsp-test--message-request-params "Download the server?")))))
+    (should (equal "Download the server? " prompt))
+    (should-not displayed)))
+
+(ert-deftest lsp-mode-test-message-request-quit ()
+  "The message window is removed when the prompt is quit."
+  (let ((windows (length (window-list))))
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (&rest _) (signal 'quit nil))))
+      (should (eq 'quit
+                  (condition-case nil
+                      (lsp--window-log-message-request
+                       (lsp-test--message-request-params "Lookup failed.\nChoose an option:"))
+                    (quit 'quit)))))
+    (should-not (lsp-test--message-request-buffers))
+    (should (= windows (length (window-list))))))
+
 ;;; lsp-mode-test.el ends here

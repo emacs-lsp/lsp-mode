@@ -2284,13 +2284,63 @@ PARAMS - the data sent from WORKSPACE."
                           (lsp--client-ignore-messages client)))
        (lsp-log "%s" (lsp--propertize message type))))))
 
+(defun lsp--split-message-request (message)
+  "Split the MESSAGE of a `window/showMessageRequest' into a body and a prompt.
+Return nil when MESSAGE has a single line, otherwise a cons (BODY . PROMPT)
+where PROMPT is the last line of MESSAGE and BODY the text before it."
+  (let ((message (string-trim (string-replace "\r\n" "\n" message))))
+    (when (string-match "\n\\([^\n]*\\)\\'" message)
+      (cons (string-trim-right (substring message 0 (match-beginning 0)))
+            (string-trim-left (match-string 1 message))))))
+
+(defun lsp--fit-message-request-window (window)
+  "Fit WINDOW to its buffer, using at most half of the frame height."
+  (fit-window-to-buffer window (/ (frame-height (window-frame window)) 2)))
+
+(defun lsp--display-message-request-body (body)
+  "Display BODY of a message request in a window at the bottom of the frame.
+Return the buffer displaying BODY, or nil if it could not be displayed."
+  (let ((buffer (generate-new-buffer "*lsp-message*")))
+    (with-current-buffer buffer
+      (special-mode)
+      (setq-local truncate-lines nil
+                  word-wrap t)
+      (let ((inhibit-read-only t))
+        (insert body))
+      (goto-char (point-min)))
+    (if (save-selected-window
+          (display-buffer buffer '((display-buffer-at-bottom)
+                                   (window-height . lsp--fit-message-request-window)
+                                   (dedicated . t))))
+        (with-current-buffer buffer
+          ;; Keep the height while the minibuffer grows, e.g. with a
+          ;; nil `vertico-resize'.
+          (setq-local window-size-fixed 'height)
+          buffer)
+      (kill-buffer buffer)
+      nil)))
+
 (lsp-defun lsp--window-log-message-request ((&ShowMessageRequestParams :message :type :actions?))
-  "Display a message request to user sending the user selection back to server."
-  (let* ((message (lsp--propertize message type))
-         (choices (seq-map #'lsp:message-action-item-title actions?)))
-    (if choices
-        (completing-read (concat message " ") (seq-into choices 'list) nil t)
-      (lsp-log message))))
+  "Display a message request to user sending the user selection back to server.
+When the message has multiple lines, its last line is used as the prompt and
+the lines before it are displayed in a separate window: some completion
+frameworks (e.g. `ivy') only show the last line of a multi-line prompt and
+the minibuffer may be too small to fit long messages."
+  (let ((choices (seq-into (seq-map #'lsp:message-action-item-title actions?) 'list)))
+    (if (not choices)
+        (lsp-log "%s" (lsp--propertize message type))
+      (-let* (((body . prompt) (lsp--split-message-request message))
+              (buffer (and body (lsp--display-message-request-body body))))
+        (unwind-protect
+            (minibuffer-with-setup-hook
+                (lambda ()
+                  ;; Allow scrolling long messages with `scroll-other-window'.
+                  (when-let* ((window (and buffer (get-buffer-window buffer t))))
+                    (setq-local minibuffer-scroll-window window)))
+              (completing-read (concat (lsp--propertize (if buffer prompt message) type) " ")
+                               choices nil t))
+          (when (buffer-live-p buffer)
+            (kill-buffer buffer)))))))
 
 (lsp-defun lsp--window-show-document ((&ShowDocumentParams :uri :selection? :external?))
   "Show document URI in a buffer or in a external browser if EXTERNAL is t, and go to SELECTION if any."
