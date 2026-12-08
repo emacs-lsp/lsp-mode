@@ -1106,16 +1106,16 @@ directory")
     ("textDocument/rename" :capability :renameProvider)
     ("textDocument/selectionRange" :capability :selectionRangeProvider)
     ("textDocument/semanticTokens" :capability :semanticTokensProvider)
-    ("textDocument/semanticTokensFull"
+    ("textDocument/semanticTokens/full"
      :check-command (lambda (workspace)
                       (with-lsp-workspace workspace
                         (lsp-get (lsp--capability :semanticTokensProvider) :full))))
-    ("textDocument/semanticTokensFull/Delta"
+    ("textDocument/semanticTokens/full/delta"
      :check-command (lambda (workspace)
                       (with-lsp-workspace workspace
                         (let ((capFull (lsp-get (lsp--capability :semanticTokensProvider) :full)))
                           (and (not (booleanp capFull)) (lsp-get capFull :delta))))))
-    ("textDocument/semanticTokensRangeProvider"
+    ("textDocument/semanticTokens/range"
      :check-command (lambda (workspace)
                       (with-lsp-workspace workspace
                         (lsp-get (lsp--capability :semanticTokensProvider) :range))))

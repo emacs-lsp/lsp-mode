@@ -1,5 +1,6 @@
 * Changelog
 ** Unreleased 10.0.1
+  * Fix semantic tokens method names to avoid sending such requests to servers without the semantic tokens capability.
   * Fix multi-line ~window/showMessageRequest~ messages being hidden, e.g. clojure-lsp classpath lookup errors showing only "Choose an option:": completion frameworks like ~ivy~ only display the last line of a multi-line prompt and the minibuffer may be too small for long messages. The message is now displayed in a ~*lsp-message*~ window while its last line is used as the prompt.
   * Fix ~lsp-extend-selection~ reusing the selection ranges of a previous call made at another point: the cached ~textDocument/selectionRange~ response is now only reused while point stays put or the active region is one of its ranges (see [[https://github.com/emacs-lsp/lsp-mode/issues/5042][#5042]])
   * Avoid loading ~lsp-treemacs~ (and thus ~treemacs~) when the Clojure client is registered: the ~testTree~ capability is now advertised when ~lsp-treemacs~ is loaded or locatable, and the library is only required when the test tree is used (see [[https://github.com/emacs-lsp/lsp-mode/issues/5127][#5127]])
