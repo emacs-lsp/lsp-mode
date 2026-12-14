@@ -328,7 +328,7 @@ The value for `enabled' can be always, never or onValidSchema."
   (format "lemminx-%s" (let ((arch (if (string-prefix-p "x86_64" system-configuration) "x86_64" "aarch_64")))
                          (pcase system-type
                            ('darwin (format "osx-%s" arch))
-                           ('gnu/linux "linux")
+                           ('gnu/linux (format "linux-%s" arch))
                            ('windows-nt "win32")))))
 
 (defconst lsp-xml-bin-name (format "%s%s" lsp-xml-bin-base-name (if (eq system-type 'windows-nt) ".exe" "")))
