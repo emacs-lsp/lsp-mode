@@ -4310,7 +4310,8 @@ yet."
                     (lsp--on-type-formatting-handler-create))))
     (cond
      ((and lsp-enable-on-type-formatting (not cleanup?))
-      (add-hook 'post-self-insert-hook on-type-formatting-handler nil t))
+      ;; depth = 70 ensures capture of point position *after* electric indentation has run
+      (add-hook 'post-self-insert-hook on-type-formatting-handler 70 t))
      ((or cleanup? (not lsp-enable-on-type-formatting))
       (remove-hook 'post-self-insert-hook on-type-formatting-handler t)))))
 
