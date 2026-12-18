@@ -28,6 +28,7 @@
 (require 'lsp-mode)
 (require 'lsp-completion)
 (require 'ert)
+(require 'sh-script)
 
 (ert-deftest lsp-mode-test-merging-completion-results ()
   (let ((merged-completions (lsp--merge-results
@@ -102,6 +103,11 @@
 
   (let ((standard-indent 100))
     (should (= 100 (symbol-value (lsp--get-indent-width 'python-mode))))))
+
+(ert-deftest lsp-formatting-bash-ts-indent-test ()
+  (let ((sh-basic-offset 2)
+        (standard-indent 8))
+    (should (= 2 (symbol-value (lsp--get-indent-width 'bash-ts-mode))))))
 
 (defvar lsp-test-my-var "bar")
 
