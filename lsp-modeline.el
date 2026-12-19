@@ -247,7 +247,7 @@ The `:global' workspace is global one.")
     (-> (s-join "/" strs)
         (propertize 'mouse-face 'mode-line-highlight
                     'help-echo "mouse-1: Show diagnostics"
-                    'local-map (when (require 'lsp-treemacs nil t)
+                    'local-map (when (fboundp 'lsp-treemacs-errors-list)
                                  (make-mode-line-mouse-map
                                   'mouse-1 #'lsp-treemacs-errors-list))))))
 
